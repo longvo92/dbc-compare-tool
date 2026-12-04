@@ -10,8 +10,9 @@ the report language and the theme (follow Windows, Light or Dark).
 3. Optional: in folder mode, use **Manual Pairing…** to force DBC pairs or mark OLD files **Removed**. Saved mappings override automatic matching, including Removed rows. Unlisted OLD files are removed; unreferenced NEW files are added.
 4. In **ECU Pairing…**, select nodes to rename; leave other nodes at **Keep original name**. Original names remain in the report.
 5. Enable **ECU Focus** to scan both inputs, then check the nodes to include. Use **Select ECUs…** to edit the selection. Changing the inputs or the ECU mapping clears the selected nodes.
-6. The report includes all change types within the current ECU scope. Enable **Include Unchanged** to also list unchanged messages and signals.
-7. Click **Run Compare**. Export is automatic; then click **Open Report**.
+6. Optional, folder mode only: enable **Ignore Routed Messages** to hide gateway copies (see below). Use **Routing Pairs…** to join node names of the same ECU.
+7. The report includes all change types within the current ECU scope. Enable **Include Unchanged** to also list unchanged messages and signals.
+8. Click **Run Compare**. Export is automatic; then click **Open Report**.
 
 The finished status shows file errors and pairs requiring review. **Report incomplete** means
 some inputs could not be compared; zero changes in that report does not establish equality.
@@ -40,6 +41,27 @@ name applies across all selected DBCs.
 Summary lists the selected nodes, applicable mappings and change counts. DBC Overview shows only
 file pairs represented in the detail sheets, with counts for the whole DBC. Coverage and parse
 diagnostics still describe the full inputs.
+
+## Routed messages
+
+A gateway ECU receives a message on one bus and sends it again on another bus. Each bus is one
+DBC in the folder, so the same change shows up twice. **Ignore Routed Messages** hides the copy
+and keeps the original.
+
+A message counts as a routed copy when, on the same baseline:
+
+- another DBC in the folder has a message with the **same name**,
+- a node of the ECU **receives** it there, and
+- a node of the same ECU **sends** this copy.
+
+The ECU can have a different node name on each bus. In **Routing Pairs…**, pair those names, for
+example `IVC_P` (PCAN) with `IVC_D` (DiagCAN). Pairs chain: `A-B` and `B-C` are one ECU. Nodes
+with the same name on two buses are joined without a pair. Pairs are saved for later runs.
+
+A row is hidden only when its message is a routed copy on every side where it exists. If the
+routing exists only in OLD or only in NEW, the row stays so you can see the change. Summary shows
+the pairs, how many routed messages were hidden and the list of routed copies found. The option
+does nothing when you compare two files directly.
 
 ## Excel report
 
