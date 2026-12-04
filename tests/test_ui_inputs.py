@@ -18,11 +18,12 @@ try:
     from PySide6.QtCore import QSettings, Qt, QTimer
     from PySide6.QtGui import QColor, QPalette
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QGroupBox, QLabel, QScrollArea
+    from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QGroupBox, QLabel, QLineEdit, QScrollArea
 except ImportError:
     HAS_QT = False
 else:
     HAS_QT = True
+    from dbc_compare_tool.dbc_compare.core.parser import parse_dbc
     from dbc_compare_tool.ui.compare_tab import (
         CompareWorker,
         EcuDiscoveryWorker,
@@ -404,6 +405,51 @@ class GuiInputTests(unittest.TestCase):
         self.assertEqual(dialog.nodes.item(1).checkState(), Qt.CheckState.Checked)
         dialog._clear()
         self.assertEqual(dialog.selected_nodes(), set())
+
+    def test_focus_search_filters_by_node_name_and_enter_keeps_dialog_open(self):
+        nodes = ["EON", "EPS", "VSA"]
+        dialog = EcuFocusDialog(self.window, nodes, nodes, {}, set())
+        dialog.show()
+        self.addCleanup(dialog.close)
+        search = dialog.findChild(QLineEdit)
+
+        def visible():
+            items = (dialog.nodes.item(row) for row in range(dialog.nodes.count()))
+            return [item.data(Qt.ItemDataRole.UserRole) for item in items if not item.isHidden()]
+
+        # "e" and "o" also occur in the [OLD/NEW] tag of every row.
+        for query, expected in (("e", ["EON", "EPS"]), ("o", ["EON"]), ("new", []), (" vs ", ["VSA"]), ("", nodes)):
+            with self.subTest(query=query):
+                search.clear()
+                QTest.keyClicks(search, query)
+                self.assertEqual(visible(), expected)
+        QTest.keyClick(search, Qt.Key.Key_Return)
+        self.assertTrue(dialog.isVisible())
+        self.assertEqual(dialog.selected_nodes(), set())
+
+    def test_focus_search_finds_both_names_of_a_paired_node(self):
+        dialog = EcuFocusDialog(self.window, ["Alpha"], ["Beta"], {"Alpha": "Beta"}, set())
+        dialog._search("beta")
+        self.assertEqual([dialog.nodes.item(row).isHidden() for row in range(2)], [False, False])
+
+    def test_reopening_ecu_dialog_parses_only_changed_files(self):
+        self._files()
+        with patch(f"{_UI}.EcuPairingDialog") as dialog_type, patch(
+            "dbc_compare_tool.dbc_compare.core.ecu.parse_dbc", wraps=parse_dbc,
+        ) as parse:
+            dialog_type.return_value.exec.return_value = QDialog.DialogCode.Rejected
+
+            def open_dialog():
+                parse.reset_mock()
+                self.tab._open_ecu_pairing()
+                self._wait_until(lambda: self.tab.run_button.isEnabled())
+                return parse.call_count
+
+            self.assertEqual(open_dialog(), 2)
+            self.assertEqual(open_dialog(), 0)
+            self.new.write_text(_DBC.format(sender="Changed"), encoding="utf-8")
+            self.assertEqual(open_dialog(), 1)
+            self.assertIn("Changed", dialog_type.call_args.args[2])
 
     def test_ecu_discovery_runs_in_worker_and_saves_selected_mapping(self):
         self._files()

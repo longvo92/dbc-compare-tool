@@ -1,6 +1,7 @@
 """ECU rename equivalence, validation and preserved original report context."""
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 from dataclasses import replace
@@ -189,6 +190,23 @@ class TestEcuDiscoveryAndFolderMappings(unittest.TestCase):
         self._write(self.root / "nested" / "second.dbc", "EXTRA", "Vector__XXX")
         (self.root / "invalid.dbc").write_text("invalid DBC", encoding="utf-8")
         self.assertEqual(scan_ecu_inputs(self.root, self.root)[0], ["EXTRA", "RX", "TX", "UNUSED"])
+
+    def test_discovery_cache_follows_file_content_and_never_keeps_failures(self):
+        file = self._write(self.root / "bus.dbc", "TX", "RX")
+        broken = self.root / "broken.dbc"
+        broken.write_text("invalid DBC", encoding="utf-8")
+        cache = {}
+        first = scan_ecu_inputs(self.root, self.root, cache=cache)
+        self.assertEqual(scan_ecu_inputs(self.root, self.root, cache=cache), first)
+        self.assertEqual([entry.side for entry in first[2]], ["OLD", "NEW"])
+        self.assertEqual(len(cache), 1)
+        # Same size and timestamp: only the content tells the two apart.
+        stamp = file.stat()
+        self._write(file, "AB", "CD")
+        os.utime(file, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        self.assertEqual(scan_ecu_inputs(self.root, self.root, cache=cache)[0], ["AB", "CD"])
+        file.unlink()
+        self.assertEqual(scan_ecu_inputs(self.root, self.root, cache=cache)[0], [])
 
     def test_folder_mapping_is_validated_across_whole_inventory(self):
         for side, nodes in (("old", ("A", "B")), ("new", ("C", "D"))):
