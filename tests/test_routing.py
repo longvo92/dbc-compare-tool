@@ -65,7 +65,9 @@ class RoutingPairTests(unittest.TestCase):
         )
 
     def test_invalid_pairs_are_rejected(self):
-        for pairs in ([("A", "A")], [("A", "")], [("A",)], [("A", "B", "C")], [("A", 1)]):
+        for pairs in (
+            [("A", "A")], [("A", "")], [("A",)], [("A", "B", "C")], [("A", 1)], ["AB"], {"AB": 1}, "AB",
+        ):
             with self.subTest(pairs=pairs), self.assertRaises(ValueError):
                 normalize_routing_pairs(pairs)
 
@@ -115,6 +117,14 @@ class FindRoutedMessageTests(unittest.TestCase):
             ("Diag.dbc", [_message("M", "Vector__XXX", "Tester")]),
         )
         self.assertEqual(find_routed_messages("OLD", undefined, []), {})
+
+    def test_copies_routing_into_each_other_keep_both(self):
+        # Each copy looks routed from the other, so no original would remain.
+        dbs = self.databases(
+            ("A.dbc", [_message("M", "ECU1", "GW")]),
+            ("B.dbc", [_message("M", "GW", "ECU1")]),
+        )
+        self.assertEqual(find_routed_messages("OLD", dbs, []), {})
 
     def test_ecu_sending_on_both_buses_is_not_routing(self):
         dbs = self.databases(
@@ -216,6 +226,31 @@ BO_ 513 IvcStatus: 8 {sender}
             self.old, self.new, ignore_routed=True, routing_pairs=[("IVC_P", "IVC_D")], focus_nodes={"IVC_D"},
         )
         self.assertEqual(_signal_rows(result), [("DiagCAN.dbc", "IvcStatus", "Status")])
+
+    def test_include_unchanged_hides_unchanged_copies_without_counting_them(self):
+        _write_side(self.old, 8)
+        _write_side(self.new, 8)
+        result = compare_inputs(
+            self.old, self.new, include_unchanged=True, ignore_routed=True, routing_pairs=[("IVC_P", "IVC_D")],
+        )
+        self.assertNotIn(("DiagCAN.dbc", "VehSpeed", "Speed"), _signal_rows(result))
+        self.assertIn(("PCAN.dbc", "VehSpeed", "Speed"), _signal_rows(result))
+        self.assertEqual(result.routed_messages_ignored, 0)
+
+    def test_unreadable_source_dbc_on_one_side_keeps_the_copy_and_notes_it(self):
+        _write_side(self.old, 8)
+        _write_side(self.new, 6)
+        (self.new / "PCAN.dbc").write_text("BO_ broken", encoding="utf-8")
+        result, report = run_comparison(
+            self.old, self.new, self.root / "partial.xlsx", ignore_routed=True, routing_pairs=[("IVC_P", "IVC_D")],
+        )
+        self.assertEqual(result.completeness, "Incomplete")
+        # NEW has no readable original, so DiagCAN's VehSpeed is not routed there and its rows stay.
+        self.assertIn(("DiagCAN.dbc", "VehSpeed", "Speed"), _signal_rows(result))
+        workbook = load_workbook(report, read_only=True)
+        summary = {row[0]: row[1] for row in workbook.worksheets[0].iter_rows(values_only=True) if row}
+        workbook.close()
+        self.assertEqual(summary["Routing Detection"], "Readable DBCs only")
 
     def test_report_summary_lists_the_mode_pairs_and_routed_messages(self):
         _write_side(self.old, 8)

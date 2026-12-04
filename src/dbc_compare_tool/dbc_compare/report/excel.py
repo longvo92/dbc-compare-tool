@@ -221,6 +221,8 @@ def _write_summary(sheet, result: ComparisonResult, tr) -> list[str]:
             row("Routing Pair", f"{first} <-> {second}")
         if not result.routing_pairs:
             row("Routing Pair", tr("Same node name only"))
+        if result.diagnostics:
+            row("Routing Detection", tr("Readable DBCs only"))
     for group, counts in result.coverage.items():
         details = [f"{tr(key)}: {counts.get(key, 0)}" for key in ("paired", "unmatched", "not compared")]
         if "unknown" in counts:

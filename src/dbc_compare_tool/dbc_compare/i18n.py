@@ -249,6 +249,8 @@ VI = {
     "Routed Messages Ignored": "Số message routing đã ẩn",
     "Routing Pair": "Cặp node routing",
     "Same node name only": "Chỉ ghép node cùng tên",
+    "Routing Detection": "Phát hiện routing",
+    "Readable DBCs only": "Chỉ trên các DBC đọc được",
     "Routed Message": "Message routing",
     "Received in (ECU Rx -> Tx)": "Nhận tại (ECU Rx -> Tx)",
     "Ignore Routed Messages": "Bỏ qua message routing",

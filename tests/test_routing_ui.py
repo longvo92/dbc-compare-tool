@@ -19,8 +19,7 @@ except ImportError:
     HAS_QT = False
 else:
     HAS_QT = True
-    from dbc_compare_tool.ui.compare_tab import RoutingPairsDialog
-    from dbc_compare_tool.ui.main_window import MainWindow
+    from dbc_compare_tool.ui.compare_tab import CompareTab, RoutingPairsDialog
 
 pytestmark = pytest.mark.gui
 
@@ -97,18 +96,17 @@ class RoutingTabTests(unittest.TestCase):
             (folder / "PCAN.dbc").write_text(_DBC.format(node="IVC_P"), encoding="utf-8")
             (folder / "DiagCAN.dbc").write_text(_DBC.format(node="IVC_D"), encoding="utf-8")
         self.settings_path = str(self.root / "settings.ini")
-        self.window, self.tab = self._open()
+        self.tab = self._open()
 
     def _open(self):
-        settings = QSettings(self.settings_path, QSettings.Format.IniFormat)
-        window = MainWindow(settings)
-        self.addCleanup(self._close, window)
-        return window, window.compare
+        # The tab alone, so the test runs the same in every app that hosts it.
+        tab = CompareTab(QSettings(self.settings_path, QSettings.Format.IniFormat))
+        self.addCleanup(self._close, tab)
+        return tab
 
-    def _close(self, window):
-        window.compare.wait_for_workers()
-        window.close()
-        window.deleteLater()
+    def _close(self, tab):
+        tab.wait_for_workers()
+        tab.deleteLater()
         self.app.processEvents()
 
     def _folders(self, tab):
@@ -139,14 +137,14 @@ class RoutingTabTests(unittest.TestCase):
         self.assertEqual(self.tab.routing_hint.text(), "IVC_D <-> IVC_P")
         self.tab._settings.sync()
 
-        _, restored = self._open()
+        restored = self._open()
         self.assertTrue(restored.routing_checkbox.isChecked())
         self.assertEqual(restored._routing_pairs, (("IVC_D", "IVC_P"),))
 
     def test_unreadable_saved_pairs_are_dropped_with_a_log_line(self):
         self.tab._settings.setValue("compare/routing_pairs", "[[\"A\", \"A\"]]")
         self.tab._settings.sync()
-        _, restored = self._open()
+        restored = self._open()
         self.assertEqual(restored._routing_pairs, ())
         self.assertIn("Saved routing pairs ignored", restored.log_view.toPlainText())
 

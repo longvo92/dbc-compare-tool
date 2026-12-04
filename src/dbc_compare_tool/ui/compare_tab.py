@@ -1071,7 +1071,7 @@ class CompareTab(QWidget):
         if result.ignore_routed:
             self._log(
                 f"Routed messages: {len(result.routed_messages)} found, "
-                f"{result.routed_messages_ignored} with changes ignored."
+                f"{result.routed_messages_ignored} with changes hidden."
             )
         self._set_status("Writing Excel report…")
         self.export_worker = ExportWorker(

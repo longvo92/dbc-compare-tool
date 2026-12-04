@@ -18,8 +18,12 @@ from .parser import UNDEFINED_NODE
 
 def normalize_routing_pairs(pairs: Iterable[Iterable[str]]) -> tuple[RoutingPair, ...]:
     """Validate pairs and return them sorted, each as (smaller, larger), without duplicates."""
+    if isinstance(pairs, (str, bytes, dict)):
+        raise ValueError("Routing pairs must be a list of node pairs")
     normalized = set()
     for pair in pairs:
+        if not isinstance(pair, (list, tuple)):
+            raise ValueError("Each routing pair must be a list of two ECU node names")
         items = tuple(pair)
         if len(items) != 2 or any(not isinstance(node, str) or not node.strip() for node in items):
             raise ValueError("Routing pairs must contain two non-empty ECU node names")
@@ -77,7 +81,15 @@ def find_routed_messages(
                         side, path, message.name, source_path, receiver, sender,
                     )
                     break
-    return routed
+    # Copies that route into each other leave no original: keep them all rather than hide the change.
+    copies: dict[str, int] = {}
+    for database in databases.values():
+        for name in database.messages:
+            copies[name] = copies.get(name, 0) + 1
+    hidden: dict[str, int] = {}
+    for _, name in routed:
+        hidden[name] = hidden.get(name, 0) + 1
+    return {key: item for key, item in routed.items() if hidden[key[1]] < copies[key[1]]}
 
 
 def apply_routing_filter(
@@ -104,7 +116,8 @@ def apply_routing_filter(
 
     hidden = {
         (change.file_pair_paths, _name(change.old_message), _name(change.new_message))
-        for change in (*result.message_changes, *result.signal_changes) if routed(change)
+        for change in (*result.message_changes, *result.signal_changes)
+        if change.change_type != "Unchanged" and routed(change)
     }
     return replace(
         result,
