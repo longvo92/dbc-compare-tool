@@ -9,6 +9,8 @@ heading with its date.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04
+
 ### Added
 
 - **Ignore Routed Messages** (folder mode): hides the copy of a message that a gateway ECU receives in one DBC and sends again in another DBC of the folder, so a routed change is reported once. **Routing Pairs…** joins the node names one ECU has on each bus (e.g. `IVC_P` on PCAN with `IVC_D` on DiagCAN). Summary lists the pairs, the number of hidden routed messages and every routed copy found.
