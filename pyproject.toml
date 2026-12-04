@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dbc-compare-tool"
-version = "1.0.0"
+version = "1.1.0"
 description = "Desktop app that compares two DBC baselines into an Excel change report"
 readme = "README.md"
 requires-python = ">=3.11"
