@@ -7,6 +7,16 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Entr
 under `## [Unreleased]` as they are merged; cutting a release moves them under a version
 heading with its date.
 
+## [Unreleased]
+
+### Fixed
+
+- **ECU Focus search** filters by node name. Letters of the `OLD`/`NEW` tags no longer match every row, and Enter in the search box no longer saves and closes the dialog.
+
+### Changed
+
+- Reopening **ECU Focus** or **ECU Pairing…** is faster: only DBC files whose content changed are read again.
+
 ## [1.0.0] - 2026-11-17
 
 DBC Compare Tool is its own app again. Versions up to 0.8.0 shipped here, then the comparison
