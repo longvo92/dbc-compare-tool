@@ -9,6 +9,11 @@ heading with its date.
 
 ## [Unreleased]
 
+### Fixed
+
+- Empty baseline folders now make the comparison incomplete.
+- Ignore Routed Messages keeps changes unique to a gateway copy, including changes whose original ECU Focus excludes.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added

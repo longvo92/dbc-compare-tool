@@ -86,7 +86,9 @@ class GuiInputTests(unittest.TestCase):
     def _wait_until(self, condition):
         deadline = time.monotonic() + 10
         while not condition() and time.monotonic() < deadline:
-            QTest.qWait(10)
+            # Let Python workers run while the GUI waits, as in CAN Toolbox.
+            self.app.processEvents()
+            time.sleep(0.01)
         self.assertTrue(condition(), "Qt worker did not complete within 10 seconds")
 
     def test_file_browse_selects_dbc_and_disables_manual_file_pairing(self):
