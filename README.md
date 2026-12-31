@@ -26,7 +26,7 @@ workbook you can hand to the next reviewer.
 | Comparison | Compare two DBC files directly, or two baseline folders, into Summary, DBC Overview, Message Details and Signal Details sheets |
 | Pairing | Pair files by path and rename score, force pairs with **Manual Pairing…**, mark OLD files as removed |
 | ECU | Pair renamed ECU nodes so a rename is not read as a routing change; **ECU Focus** limits the report to selected nodes |
-| Gateway | **Ignore Routed Messages** hides the copy a gateway ECU sends on another bus; **Routing Pairs…** joins its node names per bus (e.g. `IVC_P` with `IVC_D`) |
+| Gateway | **Ignore Routed Messages** hides duplicate changes only when the original remains visible. **Routing Pairs…** joins the gateway's node names across buses. |
 | Report | OLD/NEW columns, a **Changed Properties** delta per row, coverage and parse diagnostics, optional unchanged rows |
 | Everywhere | Light and dark theme (or follow Windows), English or Tiếng Việt for the interface and the report independently, drag & drop, inputs remembered |
 
